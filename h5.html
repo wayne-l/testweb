@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#fff5e6" />
+  <title>宝宝找找看 · 手机版</title>
+  <style>
+    :root {
+      --card: #ffffff;
+      --shadow: 0 6px 20px rgba(90, 120, 180, 0.16);
+      --text: #3d4a5c;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      font-family: "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: linear-gradient(165deg, #fff5e6 0%, #e8f4ff 55%, #f0e6ff 100%);
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+    }
+
+    .top-bar {
+      flex-shrink: 0;
+      text-align: center;
+      padding-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      color: #ff6b9d;
+      letter-spacing: 0.06em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      color: #7b8ba3;
+    }
+
+    .screen {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .categories {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-content: center;
+      padding: 8px 0;
+    }
+
+    .cat-btn {
+      border: none;
+      border-radius: 22px;
+      padding: 22px 12px 18px;
+      min-height: 132px;
+      font-family: inherit;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cat-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.28) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .cat-btn:active {
+      transform: scale(0.97);
+      filter: brightness(0.98);
+    }
+
+    .cat-zoo { background: linear-gradient(145deg, #86efac, #22c55e); }
+    .cat-transport { background: linear-gradient(145deg, #93c5fd, #3b82f6); }
+    .cat-family { background: linear-gradient(145deg, #fda4af, #f43f5e); }
+    .cat-construction { background: linear-gradient(145deg, #fcd34d, #f59e0b); }
+
+    .cat-icon {
+      display: block;
+      font-size: 3.2rem;
+      line-height: 1.1;
+      margin-bottom: 6px;
+    }
+
+    .game-toolbar {
+      flex-shrink: 0;
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      flex-shrink: 0;
+      border: none;
+      background: #fff;
+      border-radius: 16px;
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 1rem;
+      box-shadow: var(--shadow);
+      color: #5b6b82;
+      min-width: 64px;
+    }
+
+  .prompt-card {
+      flex: 1;
+      background: var(--card);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .prompt-target {
+      font-size: 3.4rem;
+      line-height: 1;
+      flex-shrink: 0;
+      animation: gentleBob 2s ease-in-out infinite;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .prompt-text {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.35;
+      color: #4a5568;
+    }
+
+    .prompt-text strong {
+      color: #e11d48;
+      font-size: 1.2em;
+    }
+
+    .play-area {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .play-area.scene-zoo {
+      background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+    }
+    .play-area.scene-transport {
+      background: linear-gradient(180deg, #dbeafe 0%, #93c5fd 100%);
+    }
+    .play-area.scene-family {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fda4af 100%);
+    }
+    .play-area.scene-construction {
+      background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%);
+    }
+
+    .items-layer {
+      position: absolute;
+      inset: 12px;
+    }
+
+    .find-item {
+      position: absolute;
+      width: 22vw;
+      max-width: 96px;
+      min-width: 72px;
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(3rem, 11vw, 4.2rem);
+      touch-action: none;
+      z-index: 2;
+    }
+
+    .find-item .label {
+      position: absolute;
+      bottom: -2px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: rgba(255,255,255,0.96);
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      pointer-events: none;
+      transition: transform 0.2s ease;
+    }
+
+    .find-item.touching .label,
+    .find-item.pulse .label {
+      transform: translateX(-50%) scale(1);
+    }
+
+    .find-item.touching,
+    .find-item.pulse {
+      animation: wiggle 0.45s ease-in-out infinite;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.12));
+      z-index: 5;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-3deg) scale(1.06); }
+      50% { transform: rotate(3deg) scale(1.1); }
+    }
+
+    .find-item.found {
+      animation: popCelebrate 0.55s ease forwards;
+      pointer-events: none;
+    }
+
+    @keyframes popCelebrate {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.3); }
+      100% { transform: scale(1.15); }
+    }
+
+    .decoration {
+      position: absolute;
+      font-size: 1.4rem;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .next-btn {
+      display: none;
+      flex-shrink: 0;
+      margin-top: 12px;
+      width: 100%;
+      border: none;
+      background: linear-gradient(145deg, #ff8fab, #ff6b9d);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 600;
+      padding: 16px;
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+    }
+
+    .next-btn.show {
+      display: block;
+    }
+
+    .next-btn:active {
+      filter: brightness(0.96);
+    }
+
+    .hint {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      margin-top: 8px;
+    }
+
+    .celebration {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    .celebration.show {
+      opacity: 1;
+    }
+
+    .celebration-burst {
+      font-size: 5.5rem;
+      animation: burst 0.75s ease;
+    }
+
+    @keyframes burst {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.15); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 199;
+      animation: fall 1.6s ease-out forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(110vh) rotate(540deg);
+        opacity: 0;
+      }
+    }
+
+    #startOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(255, 245, 230, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    #startOverlay.hidden {
+      display: none;
+    }
+
+    #startOverlay .card {
+      background: #fff;
+      border-radius: 28px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.12);
+      max-width: 320px;
+    }
+
+    #startOverlay .card .big {
+      font-size: 4rem;
+      margin-bottom: 12px;
+    }
+
+    #startOverlay h2 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      color: #ff6b9d;
+    }
+
+    #startOverlay p {
+      margin: 0 0 20px;
+      color: #64748b;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    #startBtn {
+      width: 100%;
+      border: none;
+      border-radius: 999px;
+      padding: 16px;
+      font-family: inherit;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(145deg, #86efac, #22c55e);
+      box-shadow: var(--shadow);
+    }
+
+    .dragging {
+      opacity: 0.95;
+      z-index: 10 !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="startOverlay">
+    <div class="card">
+      <div class="big" aria-hidden="true">👶</div>
+      <h2>宝宝找找看</h2>
+      <p>点「开始玩」打开声音<br />用手指点一点、拖一拖找图标</p>
+      <button type="button" id="startBtn">开始玩</button>
+    </div>
+  </div>
+
+  <div id="app">
+    <header class="top-bar">
+      <h1>宝宝找找看</h1>
+      <p class="subtitle" id="subtitle">点图标听声音 · 找对有星星</p>
+    </header>
+
+    <section id="home" class="screen active">
+      <div class="categories">
+        <button type="button" class="cat-btn cat-zoo" data-category="zoo">
+          <span class="cat-icon">🦁</span>
+          动物园
+        </button>
+        <button type="button" class="cat-btn cat-transport" data-category="transport">
+          <span class="cat-icon">🚗</span>
+          交通工具
+        </button>
+        <button type="button" class="cat-btn cat-family" data-category="family">
+          <span class="cat-icon">👨‍👩‍👧</span>
+          家人称呼
+        </button>
+        <button type="button" class="cat-btn cat-construction" data-category="construction">
+          <span class="cat-icon">🚜</span>
+          工程车辆
+        </button>
+      </div>
+      <p class="hint">竖屏玩更舒服 · 手机和 iPad 都能用</p>
+    </section>
+
+    <section id="game" class="screen">
+      <div class="game-toolbar">
+        <button type="button" class="back-btn" id="backBtn">返回</button>
+        <div class="prompt-card">
+          <span class="prompt-target" id="promptEmoji"></span>
+          <p class="prompt-text">找一找<br /><strong id="promptName"></strong></p>
+        </div>
+      </div>
+      <div class="play-area" id="playArea">
+        <div class="items-layer" id="itemsLayer"></div>
+      </div>
+      <button type="button" class="next-btn" id="nextBtn">太棒啦！再找一个</button>
+    </section>
+  </div>
+
+  <div class="celebration" id="celebration" aria-hidden="true">
+    <span class="celebration-burst">⭐</span>
+  </div>
+
+  <script>
+    const CATEGORIES = {
+      zoo: {
+        sceneClass: "scene-zoo",
+        decorations: ["🌳", "☀️", "🦋"],
+        items: [
+          { name: "狮子", emoji: "🦁", tone: [220, 165] },
+          { name: "大象", emoji: "🐘", tone: [180, 120] },
+          { name: "长颈鹿", emoji: "🦒", tone: [300, 200] },
+          { name: "猴子", emoji: "🐵", tone: [400, 350] },
+          { name: "熊猫", emoji: "🐼", tone: [250, 180] },
+          { name: "兔子", emoji: "🐰", tone: [520, 660] },
+          { name: "企鹅", emoji: "🐧", tone: [200, 280] },
+          { name: "老虎", emoji: "🐯", tone: [190, 140] },
+        ],
+      },
+      transport: {
+        sceneClass: "scene-transport",
+        decorations: ["☁️", "🛣️"],
+        items: [
+          { name: "汽车", emoji: "🚗", tone: [330, 440] },
+          { name: "公交车", emoji: "🚌", tone: [262, 330] },
+          { name: "飞机", emoji: "✈️", tone: [440, 550] },
+          { name: "火车", emoji: "🚂", tone: [150, 200] },
+          { name: "轮船", emoji: "🚢", tone: [180, 220] },
+          { name: "自行车", emoji: "🚲", tone: [500, 600] },
+          { name: "地铁", emoji: "🚇", tone: [200, 260] },
+        ],
+      },
+      family: {
+        sceneClass: "scene-family",
+        decorations: ["🏠", "❤️"],
+        items: [
+          { name: "爸爸", emoji: "👨", tone: [196, 262] },
+          { name: "妈妈", emoji: "👩", tone: [262, 330] },
+          { name: "爷爷", emoji: "👴", tone: [165, 196] },
+          { name: "奶奶", emoji: "👵", tone: [220, 262] },
+          { name: "哥哥", emoji: "👦", tone: [330, 392] },
+          { name: "姐姐", emoji: "👧", tone: [392, 440] },
+          { name: "宝宝", emoji: "👶", tone: [523, 659] },
+        ],
+      },
+      construction: {
+        sceneClass: "scene-construction",
+        decorations: ["🧱", "⚠️"],
+        items: [
+          { name: "挖掘机", emoji: "🚜", tone: [110, 90] },
+          { name: "吊车", emoji: "🏗️", tone: [140, 100] },
+          { name: "搅拌车", emoji: "🚚", tone: [130, 98] },
+          { name: "消防车", emoji: "🚒", tone: [440, 330] },
+          { name: "工程车", emoji: "🚛", tone: [120, 85] },
+        ],
+      },
+    };
+
+    const DRAG_THRESHOLD = 12;
+    const MOBILE_ITEM_COUNT = 4;
+
+    let audioCtx = null;
+    let speechEnabled = false;
+    let childVoice = null;
+    let currentCategory = null;
+    let currentTarget = null;
+    let roundSolved = false;
+
+    const homeScreen = document.getElementById("home");
+    const gameScreen = document.getElementById("game");
+    const playArea = document.getElementById("playArea");
+    const itemsLayer = document.getElementById("itemsLayer");
+    const promptEmoji = document.getElementById("promptEmoji");
+    const promptName = document.getElementById("promptName");
+    const nextBtn = document.getElementById("nextBtn");
+    const celebration = document.getElementById("celebration");
+    const startOverlay = document.getElementById("startOverlay");
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      speechEnabled = true;
+    }
+
+    function playTone(freqs, duration = 0.14) {
+      if (!audioCtx) return;
+      freqs.forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = i === 0 ? "sine" : "triangle";
+        osc.frequency.value = f;
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.04);
+        osc.stop(audioCtx.currentTime + duration + i * 0.04);
+      });
+    }
+
+    function playSuccess() {
+      playTone([523, 659, 784], 0.22);
+      playTone([784, 988], 0.18);
+    }
+
+    function pickChildVoice() {
+      if (!window.speechSynthesis) return null;
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoices = voices.filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith("zh"));
+      const childPattern = /child|kid|童|小孩|晓晓|晓伊|云希|男孩|女孩/i;
+      let picked = zhVoices.find((v) => childPattern.test(v.name));
+      if (!picked && zhVoices.length) {
+        picked = zhVoices.find((v) => v.localService) || zhVoices[0];
+      }
+      childVoice = picked;
+      return picked;
+    }
+
+    function speak(text) {
+      if (!speechEnabled || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = 0.9;
+      u.pitch = 1.52;
+      const voice = childVoice || pickChildVoice();
+      if (voice) u.voice = voice;
+      window.speechSynthesis.speak(u);
+    }
+
+    if (window.speechSynthesis) {
+      window.speechSynthesis.addEventListener("voiceschanged", pickChildVoice);
+      pickChildVoice();
+    }
+
+    function showScreen(name) {
+      homeScreen.classList.toggle("active", name === "home");
+      gameScreen.classList.toggle("active", name === "game");
+      document.getElementById("subtitle").textContent =
+        name === "home" ? "点图标听声音 · 找对有星星" : CATEGORIES[currentCategory] ? "点一下或拖一拖" : "";
+    }
+
+    function randomPositions(count) {
+      const pads = [];
+      const margin = 6;
+      for (let i = 0; i < count; i++) {
+        let tries = 0;
+        let x, y;
+        do {
+          x = margin + Math.random() * (100 - margin * 2);
+          y = margin + Math.random() * (72 - margin);
+          tries++;
+        } while (tries < 60 && pads.some((p) => Math.hypot(p.x - x, p.y - y) < 22));
+        pads.push({ x, y });
+      }
+      return pads;
+    }
+
+    function spawnConfetti() {
+      const colors = ["#ff8fab", "#7dd3fc", "#fcd34d", "#86efac"];
+      for (let i = 0; i < 18; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti";
+        el.style.left = 20 + Math.random() * 60 + "%";
+        el.style.top = "15%";
+        el.style.background = colors[i % colors.length];
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1800);
+      }
+    }
+
+    function previewItem(el, item) {
+      document.querySelectorAll(".find-item.touching").forEach((n) => n.classList.remove("touching"));
+      el.classList.add("touching");
+      playTone(item.tone, 0.1);
+      speak(item.name);
+    }
+
+    function onItemTap(el, item) {
+      ensureAudio();
+      if (roundSolved) return;
+
+      if (item.name === currentTarget.name) {
+        roundSolved = true;
+        el.classList.add("found");
+        el.classList.remove("touching");
+        playSuccess();
+        speak("真棒！找到了" + item.name);
+        celebration.classList.add("show");
+        spawnConfetti();
+        setTimeout(() => celebration.classList.remove("show"), 800);
+        nextBtn.classList.add("show");
+        if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+      } else {
+        playTone([330, 262], 0.08);
+        speak(item.name);
+        el.classList.add("pulse");
+        setTimeout(() => el.classList.remove("pulse"), 450);
+      }
+    }
+
+    function setupTouchItem(el, item) {
+      let startX, startY, origLeft, origTop, moved, pointerId;
+
+      const onDown = (e) => {
+        if (roundSolved) return;
+        ensureAudio();
+        pointerId = e.pointerId;
+        el.setPointerCapture(pointerId);
+        const rect = el.getBoundingClientRect();
+        const layerRect = itemsLayer.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        moved = false;
+        origLeft = ((rect.left - layerRect.left) / layerRect.width) * 100;
+        origTop = ((rect.top - layerRect.top) / layerRect.height) * 100;
+        previewItem(el, item);
+      };
+
+      const onMove = (e) => {
+        if (e.pointerId !== pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!moved && Math.hypot(dx, dy) > DRAG_THRESHOLD) {
+          moved = true;
+          el.classList.add("dragging");
+          el.classList.remove("touching");
+        }
+        if (!moved) return;
+        const layerRect = itemsLayer.getBoundingClientRect();
+        const dxp = (dx / layerRect.width) * 100;
+        const dyp = (dy / layerRect.height) * 100;
+        el.style.left = Math.min(88, Math.max(4, origLeft + dxp)) + "%";
+        el.style.top = Math.min(82, Math.max(4, origTop + dyp)) + "%";
+      };
+
+      const onUp = (e) => {
+        if (e.pointerId !== pointerId) return;
+        try {
+          el.releasePointerCapture(pointerId);
+        } catch (_) {}
+        el.classList.remove("dragging");
+        if (!moved) {
+          onItemTap(el, item);
+        }
+        pointerId = null;
+      };
+
+      el.addEventListener("pointerdown", onDown);
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerup", onUp);
+      el.addEventListener("pointercancel", onUp);
+    }
+
+    function startRound() {
+      roundSolved = false;
+      nextBtn.classList.remove("show");
+      const cat = CATEGORIES[currentCategory];
+      const pool = [...cat.items];
+      const target = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      currentTarget = target;
+
+      const others = [];
+      while (others.length < MOBILE_ITEM_COUNT - 1 && pool.length) {
+        others.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      const all = [target, ...others].sort(() => Math.random() - 0.5);
+
+      promptEmoji.textContent = target.emoji;
+      promptName.textContent = target.name;
+
+      playArea.className = "play-area " + cat.sceneClass;
+      itemsLayer.innerHTML = "";
+
+      cat.decorations.forEach((d, i) => {
+        const dec = document.createElement("span");
+        dec.className = "decoration";
+        dec.textContent = d;
+        dec.style.left = 8 + i * 28 + "%";
+        dec.style.top = 6 + (i % 2) * 10 + "%";
+        itemsLayer.appendChild(dec);
+      });
+
+      const positions = randomPositions(all.length);
+
+      all.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = "find-item";
+        el.style.left = positions[idx].x + "%";
+        el.style.top = positions[idx].y + "%";
+        el.innerHTML = `<span>${item.emoji}</span><span class="label">${item.name}</span>`;
+        setupTouchItem(el, item);
+        itemsLayer.appendChild(el);
+      });
+
+      setTimeout(() => speak("找找看，" + target.name), 350);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      ensureAudio();
+      playTone([523, 659], 0.12);
+      speak("我们开始玩吧");
+      startOverlay.classList.add("hidden");
+    });
+
+    document.querySelectorAll(".cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        currentCategory = btn.dataset.category;
+        showScreen("game");
+        startRound();
+      });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      showScreen("home");
+      window.speechSynthesis?.cancel();
+    });
+
+    nextBtn.addEventListener("click", () => {
+      ensureAudio();
+      startRound();
+    });
+
+    document.addEventListener(
+      "touchmove",
+      (e) => {
+        if (gameScreen.classList.contains("active")) e.preventDefault();
+      },
+      { passive: false }
+    );
+  </script>
+</body>
+</html>

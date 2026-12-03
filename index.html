@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>宝宝找找看</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #fff5e6;
+      --bg-bottom: #e8f4ff;
+      --card: #ffffff;
+      --shadow: 0 8px 24px rgba(90, 120, 180, 0.18);
+      --accent: #ff8fab;
+      --accent2: #7dd3fc;
+      --text: #3d4a5c;
+      --safe-pad: clamp(12px, 3vw, 28px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-bottom) 55%, #f0e6ff 100%);
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .clouds {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.5;
+      background:
+        radial-gradient(ellipse 120px 50px at 15% 12%, #fff 70%, transparent 71%),
+        radial-gradient(ellipse 100px 40px at 25% 10%, #fff 70%, transparent 71%),
+        radial-gradient(ellipse 140px 55px at 80% 18%, #fff 70%, transparent 71%),
+        radial-gradient(ellipse 90px 38px at 72% 16%, #fff 70%, transparent 71%);
+    }
+
+  #app {
+      position: relative;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: var(--safe-pad);
+      padding-bottom: 48px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      margin: 0.3em 0 0.1em;
+      color: #ff6b9d;
+      text-shadow: 2px 2px 0 #ffe0ec;
+      letter-spacing: 0.05em;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: clamp(1rem, 3vw, 1.35rem);
+      margin: 0 0 1.2rem;
+      color: #6b7c93;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.45s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .categories {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: clamp(14px, 3vw, 22px);
+      margin-top: 1rem;
+    }
+
+    .cat-btn {
+      border: none;
+      border-radius: 28px;
+      padding: clamp(18px, 4vw, 28px);
+      font-family: inherit;
+      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      cursor: pointer;
+      color: #fff;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cat-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.35) 0%, transparent 55%);
+      pointer-events: none;
+    }
+
+    .cat-btn:hover,
+    .cat-btn:focus-visible {
+      transform: scale(1.04) translateY(-3px);
+      box-shadow: 0 14px 32px rgba(90, 120, 180, 0.28);
+    }
+
+    .cat-btn:active {
+      transform: scale(0.98);
+    }
+
+    .cat-zoo { background: linear-gradient(145deg, #86efac, #22c55e); }
+    .cat-transport { background: linear-gradient(145deg, #93c5fd, #3b82f6); }
+    .cat-family { background: linear-gradient(145deg, #fda4af, #f43f5e); }
+    .cat-construction { background: linear-gradient(145deg, #fcd34d, #f59e0b); }
+
+    .cat-icon {
+      display: block;
+      font-size: clamp(3.5rem, 11vw, 5rem);
+      margin-bottom: 0.25em;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+    }
+
+    .game-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .back-btn {
+      border: none;
+      background: #fff;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font-family: inherit;
+      font-size: 1.15rem;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      color: #5b6b82;
+    }
+
+    .back-btn:hover {
+      background: #f8fafc;
+    }
+
+    .prompt-card {
+      flex: 1;
+      min-width: 200px;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 16px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .prompt-target {
+      font-size: clamp(4.2rem, 14vw, 6.5rem);
+      line-height: 1;
+      animation: gentleBob 2s ease-in-out infinite;
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .prompt-text {
+      font-size: clamp(1.2rem, 3.5vw, 1.6rem);
+      color: #4a5568;
+    }
+
+    .prompt-text strong {
+      color: #e11d48;
+      font-size: 1.15em;
+    }
+
+    .play-area {
+      position: relative;
+      min-height: clamp(420px, 65vh, 680px);
+      background: var(--card);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      padding: clamp(16px, 3vw, 28px);
+      overflow: hidden;
+    }
+
+    .play-area.scene-zoo {
+      background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 40%, #86efac 100%);
+    }
+
+    .play-area.scene-transport {
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 50%, #93c5fd 100%);
+    }
+
+    .play-area.scene-family {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fecdd3 50%, #fda4af 100%);
+    }
+
+    .play-area.scene-construction {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 45%, #fcd34d 100%);
+    }
+
+    .items-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: inherit;
+    }
+
+    .find-item {
+      position: absolute;
+      width: clamp(100px, 22vw, 168px);
+      height: clamp(100px, 22vw, 168px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(4.2rem, 11vw, 6.8rem);
+      cursor: grab;
+      touch-action: none;
+      transition: filter 0.2s ease;
+      z-index: 2;
+    }
+
+    .find-item .label {
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: rgba(255,255,255,0.95);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+      pointer-events: none;
+      transition: transform 0.25s ease;
+    }
+
+    .find-item:hover .label,
+    .find-item.hovering .label {
+      transform: translateX(-50%) scale(1);
+    }
+
+    .find-item:hover,
+    .find-item.hovering {
+      animation: wiggle 0.5s ease-in-out infinite;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.15));
+      z-index: 5;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-4deg) scale(1.08); }
+      50% { transform: rotate(4deg) scale(1.12); }
+    }
+
+    .find-item.found {
+      animation: popCelebrate 0.6s ease forwards;
+      pointer-events: none;
+    }
+
+    @keyframes popCelebrate {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.35); }
+      100% { transform: scale(1.2); filter: brightness(1.1); }
+    }
+
+    .decoration {
+      position: absolute;
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .next-btn {
+      display: none;
+      margin: 1.2rem auto 0;
+      border: none;
+      background: linear-gradient(145deg, #ff8fab, #ff6b9d);
+      color: #fff;
+      font-family: inherit;
+      font-size: clamp(1.2rem, 3.5vw, 1.5rem);
+      padding: 16px 36px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .next-btn.show {
+      display: block;
+      animation: fadeIn 0.4s ease;
+    }
+
+    .next-btn:hover {
+      filter: brightness(1.05);
+    }
+
+    .celebration {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .celebration.show {
+      opacity: 1;
+    }
+
+    .celebration-burst {
+      font-size: clamp(4rem, 15vw, 7rem);
+      animation: burst 0.8s ease;
+    }
+
+    @keyframes burst {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); opacity: 0; }
+    }
+
+    .confetti {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      pointer-events: none;
+      z-index: 99;
+      animation: fall 1.8s ease-out forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+
+    .sound-hint {
+      text-align: center;
+      font-size: 0.95rem;
+      color: #94a3b8;
+      margin-top: 0.8rem;
+    }
+
+    .drag-trail {
+      cursor: grabbing !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="clouds" aria-hidden="true"></div>
+  <div id="app">
+    <h1>宝宝找找看</h1>
+    <p class="subtitle">鼠标移上去听声音 · 点一点找对了有星星</p>
+
+    <section id="home" class="screen active">
+      <div class="categories">
+        <button type="button" class="cat-btn cat-zoo" data-category="zoo">
+          <span class="cat-icon">🦁</span>
+          动物园
+        </button>
+        <button type="button" class="cat-btn cat-transport" data-category="transport">
+          <span class="cat-icon">🚗</span>
+          交通工具
+        </button>
+        <button type="button" class="cat-btn cat-family" data-category="family">
+          <span class="cat-icon">👨‍👩‍👧</span>
+          家人称呼
+        </button>
+        <button type="button" class="cat-btn cat-construction" data-category="construction">
+          <span class="cat-icon">🚜</span>
+          工程车辆
+        </button>
+      </div>
+      <p class="sound-hint">第一次玩请先点一下画面，浏览器才能播放声音哦</p>
+    </section>
+
+    <section id="game" class="screen">
+      <div class="game-header">
+        <button type="button" class="back-btn" id="backBtn">← 回家</button>
+        <div class="prompt-card">
+          <span class="prompt-target" id="promptEmoji"></span>
+          <p class="prompt-text">找找看：<strong id="promptName"></strong> 在哪里？</p>
+        </div>
+      </div>
+      <div class="play-area" id="playArea">
+        <div class="items-layer" id="itemsLayer"></div>
+      </div>
+      <button type="button" class="next-btn" id="nextBtn">太棒啦！再找一个 →</button>
+    </section>
+  </div>
+
+  <div class="celebration" id="celebration" aria-hidden="true">
+    <span class="celebration-burst">⭐</span>
+  </div>
+
+  <script>
+    const CATEGORIES = {
+      zoo: {
+        title: "动物园",
+        sceneClass: "scene-zoo",
+        decorations: ["🌳", "🌿", "☀️", "🦋"],
+        items: [
+          { name: "狮子", emoji: "🦁", tone: [220, 165] },
+          { name: "大象", emoji: "🐘", tone: [180, 120] },
+          { name: "长颈鹿", emoji: "🦒", tone: [300, 200] },
+          { name: "猴子", emoji: "🐵", tone: [400, 350] },
+          { name: "熊猫", emoji: "🐼", tone: [250, 180] },
+          { name: "兔子", emoji: "🐰", tone: [520, 660] },
+          { name: "企鹅", emoji: "🐧", tone: [200, 280] },
+          { name: "老虎", emoji: "🐯", tone: [190, 140] },
+        ],
+      },
+      transport: {
+        title: "交通工具",
+        sceneClass: "scene-transport",
+        decorations: ["☁️", "🛣️", "🌤️"],
+        items: [
+          { name: "汽车", emoji: "🚗", tone: [330, 440] },
+          { name: "公交车", emoji: "🚌", tone: [262, 330] },
+          { name: "飞机", emoji: "✈️", tone: [440, 550] },
+          { name: "火车", emoji: "🚂", tone: [150, 200] },
+          { name: "轮船", emoji: "🚢", tone: [180, 220] },
+          { name: "自行车", emoji: "🚲", tone: [500, 600] },
+          { name: "地铁", emoji: "🚇", tone: [200, 260] },
+          { name: "救护车", emoji: "🚑", tone: [880, 660] },
+        ],
+      },
+      family: {
+        title: "家人称呼",
+        sceneClass: "scene-family",
+        decorations: ["🏠", "❤️", "🌸"],
+        items: [
+          { name: "爸爸", emoji: "👨", tone: [196, 262] },
+          { name: "妈妈", emoji: "👩", tone: [262, 330] },
+          { name: "爷爷", emoji: "👴", tone: [165, 196] },
+          { name: "奶奶", emoji: "👵", tone: [220, 262] },
+          { name: "哥哥", emoji: "👦", tone: [330, 392] },
+          { name: "姐姐", emoji: "👧", tone: [392, 440] },
+          { name: "宝宝", emoji: "👶", tone: [523, 659] },
+        ],
+      },
+      construction: {
+        title: "工程车辆",
+        sceneClass: "scene-construction",
+        decorations: ["🧱", "⚠️", "🔧"],
+        items: [
+          { name: "挖掘机", emoji: "🚜", tone: [110, 90] },
+          { name: "吊车", emoji: "🏗️", tone: [140, 100] },
+          { name: "推土机", emoji: "🛞", tone: [95, 70] },
+          { name: "搅拌车", emoji: "🚚", tone: [130, 98] },
+          { name: "消防车", emoji: "🚒", tone: [440, 330] },
+          { name: "工程车", emoji: "🚛", tone: [120, 85] },
+        ],
+      },
+    };
+
+    let audioCtx = null;
+    let speechEnabled = false;
+    let childVoice = null;
+    let currentCategory = null;
+    let currentTarget = null;
+    let roundSolved = false;
+    let dragState = null;
+
+    const homeScreen = document.getElementById("home");
+    const gameScreen = document.getElementById("game");
+    const playArea = document.getElementById("playArea");
+    const itemsLayer = document.getElementById("itemsLayer");
+    const promptEmoji = document.getElementById("promptEmoji");
+    const promptName = document.getElementById("promptName");
+    const nextBtn = document.getElementById("nextBtn");
+    const celebration = document.getElementById("celebration");
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      speechEnabled = true;
+    }
+
+    function playTone(freqs, duration = 0.15) {
+      if (!audioCtx) return;
+      freqs.forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = i === 0 ? "sine" : "triangle";
+        osc.frequency.value = f;
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + i * 0.05);
+        osc.stop(audioCtx.currentTime + duration + i * 0.05);
+      });
+    }
+
+    function playSuccess() {
+      playTone([523, 659, 784], 0.25);
+      playTone([784, 988], 0.2);
+    }
+
+    function pickChildVoice() {
+      if (!window.speechSynthesis) return null;
+      const voices = window.speechSynthesis.getVoices();
+      const zhVoices = voices.filter((v) => v.lang.replace("_", "-").toLowerCase().startsWith("zh"));
+
+      const childPattern = /child|kid|童|小孩|男孩|女孩|少年|youth|xiaoxiao|晓晓|晓伊|云希|sin-ji|mei-jia|meijia/i;
+      let picked = zhVoices.find((v) => childPattern.test(v.name));
+
+      if (!picked) {
+        const softPattern = /compact|ting-ting|婷婷|sinji|cantonese/i;
+        picked = zhVoices.find((v) => softPattern.test(v.name));
+      }
+
+      if (!picked && zhVoices.length) {
+        picked = zhVoices.find((v) => v.localService) || zhVoices[0];
+      }
+
+      childVoice = picked;
+      return picked;
+    }
+
+    function speak(text) {
+      if (!speechEnabled || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = 0.92;
+      u.pitch = 1.52;
+      u.volume = 1;
+      const voice = childVoice || pickChildVoice();
+      if (voice) u.voice = voice;
+      window.speechSynthesis.speak(u);
+    }
+
+    if (window.speechSynthesis) {
+      window.speechSynthesis.addEventListener("voiceschanged", pickChildVoice);
+      pickChildVoice();
+    }
+
+    function showScreen(name) {
+      homeScreen.classList.toggle("active", name === "home");
+      gameScreen.classList.toggle("active", name === "game");
+    }
+
+    function randomPositions(count) {
+      const pads = [];
+      const margin = 8;
+      for (let i = 0; i < count; i++) {
+        let tries = 0;
+        let x, y;
+        do {
+          x = margin + Math.random() * (100 - margin * 2);
+          y = margin + Math.random() * (70 - margin);
+          tries++;
+        } while (tries < 50 && pads.some((p) => Math.hypot(p.x - x, p.y - y) < 26));
+        pads.push({ x, y });
+      }
+      return pads;
+    }
+
+    function spawnConfetti() {
+      const colors = ["#ff8fab", "#7dd3fc", "#fcd34d", "#86efac", "#c4b5fd"];
+      for (let i = 0; i < 24; i++) {
+        const el = document.createElement("div");
+        el.className = "confetti";
+        el.style.left = 30 + Math.random() * 40 + "%";
+        el.style.top = "20%";
+        el.style.background = colors[i % colors.length];
+        el.style.animationDelay = Math.random() * 0.3 + "s";
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2200);
+      }
+    }
+
+    function startRound() {
+      roundSolved = false;
+      nextBtn.classList.remove("show");
+      const cat = CATEGORIES[currentCategory];
+      const pool = [...cat.items];
+      const target = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      currentTarget = target;
+
+      const others = [];
+      while (others.length < 5 && pool.length) {
+        others.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+      }
+      const all = [target, ...others].sort(() => Math.random() - 0.5);
+
+      promptEmoji.textContent = target.emoji;
+      promptName.textContent = target.name;
+
+      playArea.className = "play-area " + cat.sceneClass;
+      itemsLayer.innerHTML = "";
+
+      cat.decorations.forEach((d, i) => {
+        const dec = document.createElement("span");
+        dec.className = "decoration";
+        dec.textContent = d;
+        dec.style.left = 5 + i * 22 + "%";
+        dec.style.top = 5 + (i % 2) * 8 + "%";
+        itemsLayer.appendChild(dec);
+      });
+
+      const positions = randomPositions(all.length);
+
+      all.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = "find-item";
+        el.dataset.name = item.name;
+        el.style.left = positions[idx].x + "%";
+        el.style.top = positions[idx].y + "%";
+        el.innerHTML = `<span aria-hidden="true">${item.emoji}</span><span class="label">${item.name}</span>`;
+        el._item = item;
+
+        el.addEventListener("mouseenter", () => {
+          el.classList.add("hovering");
+          playTone(item.tone, 0.12);
+          speak(item.name);
+        });
+        el.addEventListener("mouseleave", () => el.classList.remove("hovering"));
+
+        el.addEventListener("click", () => onItemClick(el, item));
+        setupDrag(el);
+
+        itemsLayer.appendChild(el);
+      });
+
+      setTimeout(() => speak("找找看，" + target.name), 400);
+    }
+
+    function onItemClick(el, item) {
+      ensureAudio();
+      if (roundSolved) return;
+
+      if (item.name === currentTarget.name) {
+        roundSolved = true;
+        el.classList.add("found");
+        playSuccess();
+        speak("真棒！找到了" + item.name);
+        celebration.classList.add("show");
+        spawnConfetti();
+        setTimeout(() => celebration.classList.remove("show"), 900);
+        nextBtn.classList.add("show");
+      } else {
+        playTone([330, 262], 0.1);
+        speak(item.name);
+        el.style.animation = "none";
+        void el.offsetWidth;
+        el.style.animation = "wiggle 0.4s ease";
+      }
+    }
+
+    function setupDrag(el) {
+      let startX, startY, origLeft, origTop;
+
+      const onPointerDown = (e) => {
+        if (roundSolved) return;
+        ensureAudio();
+        el.setPointerCapture(e.pointerId);
+        el.classList.add("drag-trail");
+        const rect = el.getBoundingClientRect();
+        const layerRect = itemsLayer.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = ((rect.left - layerRect.left) / layerRect.width) * 100;
+        origTop = ((rect.top - layerRect.top) / layerRect.height) * 100;
+        dragState = { el, pointerId: e.pointerId };
+      };
+
+      const onPointerMove = (e) => {
+        if (!dragState || dragState.el !== el || dragState.pointerId !== e.pointerId) return;
+        const layerRect = itemsLayer.getBoundingClientRect();
+        const dx = ((e.clientX - startX) / layerRect.width) * 100;
+        const dy = ((e.clientY - startY) / layerRect.height) * 100;
+        el.style.left = Math.min(92, Math.max(2, origLeft + dx)) + "%";
+        el.style.top = Math.min(85, Math.max(2, origTop + dy)) + "%";
+      };
+
+      const onPointerUp = (e) => {
+        if (!dragState || dragState.el !== el) return;
+        el.releasePointerCapture(e.pointerId);
+        el.classList.remove("drag-trail");
+        dragState = null;
+      };
+
+      el.addEventListener("pointerdown", onPointerDown);
+      el.addEventListener("pointermove", onPointerMove);
+      el.addEventListener("pointerup", onPointerUp);
+      el.addEventListener("pointercancel", onPointerUp);
+    }
+
+    document.querySelectorAll(".cat-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        ensureAudio();
+        currentCategory = btn.dataset.category;
+        showScreen("game");
+        startRound();
+      });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      showScreen("home");
+      window.speechSynthesis?.cancel();
+    });
+
+    nextBtn.addEventListener("click", () => {
+      ensureAudio();
+      startRound();
+    });
+
+    document.body.addEventListener(
+      "click",
+      () => ensureAudio(),
+      { once: true }
+    );
+  </script>
+</body>
+</html>
